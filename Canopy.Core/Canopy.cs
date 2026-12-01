@@ -124,7 +124,7 @@ public class Canopy(ICanopyPlatform platform)
         validateConfig();
     }
 
-    public void Refresh()
+    public void Refresh(bool force = false)
     {
 #if DEBUG
         Log.Debug("Refreshing state.. ({time})", DateTime.Now);
@@ -143,7 +143,7 @@ public class Canopy(ICanopyPlatform platform)
             Platform.SetTheme(theme);
         }
 
-        if (lastState == state)
+        if (lastState == state && !force)
         {
 #if DEBUG
             Log.Debug("State is same, no updates");
