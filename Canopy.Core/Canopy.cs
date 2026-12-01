@@ -83,7 +83,6 @@ public class Canopy(ICanopyPlatform platform)
         });
 
         Platform.InitializeTray(this);
-
         Platform.BlockThread();
     }
 
@@ -176,11 +175,12 @@ public class Canopy(ICanopyPlatform platform)
 
     private record CanopyState(TimeOfDay Time, WeatherType Weather, SeasonType Season, Holiday? Holiday);
 
-    public Wallpaper? PickNextWallpaper(TimeOfDay time, WeatherType weather, SeasonType season, Holiday? holiday)
+    public static Wallpaper? PickNextWallpaper(TimeOfDay time, WeatherType weather, SeasonType season, Holiday? holiday)
     {
         if (holiday != null)
         {
-            var holidayWallpapers = CurrentConfig.Wallpapers.Filter(w => w.Holiday.Value == holiday);
+            var holidayWallpapers = CurrentConfig.Wallpapers.Filter(w => !w.Holiday.IsMissing && w.Holiday.Value == holiday);
+            Log.Warning(holidayWallpapers.ToListString());
             if (holidayWallpapers.IsNotEmpty())
             {
                 var wallpaper = holidayWallpapers.Random();
