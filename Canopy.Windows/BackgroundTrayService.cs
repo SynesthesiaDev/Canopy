@@ -21,7 +21,6 @@ public class BackgroundTrayService(Canopy canopy)
 
     public void Start()
     {
-
         TrayThread = new Thread(() =>
         {
             trayThreadId = GetCurrentThreadId();
@@ -42,12 +41,13 @@ public class BackgroundTrayService(Canopy canopy)
             }
 
             var menu = new PopupMenu();
-            menu.Items.Add(new PopupMenuItem("Open Config Folder", (_, _) => Utils.OpenFolder(Canopy.CONFIG.Location.FolderPath)));
+            menu.Items.Add(new PopupMenuItem("Open Config Folder", (_, _) => Utils.OpenInFileManager(Canopy.CONFIG.Location.FolderPath)));
             menu.Items.Add(new PopupMenuItem("Next Wallpaper", (_, _) => canopy.Refresh(force: true)));
             menu.Items.Add(new PopupMenuItem("Reload Config", (_, _) => canopy.LoadRefreshable()));
             menu.Items.Add(new PopupMenuItem("Dark Theme", (_, _) => canopy.Platform.SetTheme(ICanopyPlatform.Theme.Dark)));
             menu.Items.Add(new PopupMenuItem("Light Theme", (_, _) => canopy.Platform.SetTheme(ICanopyPlatform.Theme.Light)));
             menu.Items.Add(new PopupMenuItem("Check for Updates", (_, _) => _ = Updater.CheckForUpdates(canopy)));
+            menu.Items.Add(new PopupMenuItem("Export wallpaper bundle (.cnpy)", (_, _) => Utils.ExportBundle(canopy.Platform)));
             menu.Items.Add(new PopupMenuItem("Exit", (_, _) => Environment.Exit(0)));
             trayIcon.ContextMenu = menu;
 
@@ -55,7 +55,6 @@ public class BackgroundTrayService(Canopy canopy)
 
             while (GetMessage(out MSG msg, IntPtr.Zero) == 1)
             {
-
                 while (queue.TryDequeue(out var task))
                 {
                     task.Invoke();

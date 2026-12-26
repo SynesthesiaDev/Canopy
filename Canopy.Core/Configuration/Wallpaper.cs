@@ -7,16 +7,17 @@ using Synesthesia.Utils.Extensions;
 
 namespace Canopy.Configuration;
 
+// ReSharper disable once InconsistentNaming
 public record Wallpaper(
     string Path,
     List<TimeOfDay> Time,
     List<WeatherType> Weather,
     List<SeasonType> Season,
     Optional<Holiday> Holiday,
-    string? Accent = null
+    string? Accent = null,
+    string? _bundleFile = null
 )
 {
-
     public static readonly List<Wallpaper> DEFAULT_WALLPAPERS =
     [
         new Wallpaper
@@ -180,7 +181,8 @@ public record Wallpaper(
         .Field("Season", Codecs.Enum<SeasonType>().List().Default([]), w => w.Season)
         .Field("Holiday", Codecs.Enum<Holiday>().Optional(), w => w.Holiday)
         .Field("Accent", Codecs.STRING.Optional(), w => w.Accent.ToOptional())
-        .Build((s, days, arg3, arg4, arg5, acc) => new Wallpaper(s, days, arg3, arg4, arg5, acc.Value));
+        .Field("_bundleFile", Codecs.STRING.Optional(), w => w._bundleFile.ToOptional())
+        .Build((s, days, arg3, arg4, arg5, acc, bundle) => new Wallpaper(s, days, arg3, arg4, arg5, acc.Value, bundle.Value));
 
     public enum FitMode
     {

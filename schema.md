@@ -10,6 +10,8 @@ Below are all schemas related to the config file.
 
 - `_schemaVersion` - Automatic variable inserted by a codec, don't touch or stuff breaky!!!
 - `_schema` - Link to this! Does nothing other than that
+- `Imports` - Paths to import `.cnpy` bundle files
+    - Used for loading pre-configured bundles of wallpapers exported on different computer or by different users
 - `General` - General section
 - `System` - System section
 - `Updater` - Updater section
@@ -143,8 +145,9 @@ Following are the schemas for messages Canopy sends over the websocket as JSON:
 # Default Config File
 
 ```hocon
-_schemaVersion = 3
+_schemaVersion = 4
 _schema = "https://github.com/SynesthesiaDev/Canopy/blob/main/schema.md"
+Imports = []
 General = {
     RefreshPeriod = 60000
     FitMode = "Fill"

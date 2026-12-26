@@ -1,6 +1,7 @@
 ﻿// Copyright (c) 2026 SynesthesiaDev <synesthesiadev@proton.me>. Licensed under the MIT Licence.
 // See the LICENCE file in the repository root for full licence text.
 
+using System.IO.Compression;
 using Canopy.Configuration;
 using Canopy.Providers;
 using Canopy.Providers.VisualCrossing;
@@ -48,6 +49,8 @@ public class Canopy(ICanopyPlatform platform)
     public static bool ConfigMigrated = false;
 
     public CanopyWebsocketServer? WebsocketServer;
+
+    public static readonly List<Wallpaper> WALLPAPERS = [];
 
     public void Initialize()
     {
@@ -112,6 +115,12 @@ public class Canopy(ICanopyPlatform platform)
         try
         {
             CONFIG.Load();
+
+            if (ConfigMigrated)
+            {
+                Log.Information("Migrated config");
+                CONFIG.Current = CONFIG.Current;
+            }
         }
         catch (Exception e)
         {
@@ -120,8 +129,62 @@ public class Canopy(ICanopyPlatform platform)
             throw;
         }
 
-        Log.Information("Loaded {wallpapers} wallpapers", CurrentConfig.Wallpapers.Count);
+        WALLPAPERS.Clear();
+
+        foreach (var currentImport in CONFIG.Current.Imports)
+        {
+            if (!File.Exists(ResolveWallpaperPath(currentImport)))
+                throw new InvalidOperationException($"Bundle file with path {currentImport} doesn't exist");
+
+            var bundleWallpapers = Utils.ReadBundleFile(ResolveWallpaperPath(currentImport));
+            WALLPAPERS.AddRange(bundleWallpapers);
+        }
+
+        WALLPAPERS.AddRange(CurrentConfig.Wallpapers);
+
+        Log.Information("Loaded {wallpapers} wallpapers", WALLPAPERS.Count);
         validateConfig();
+    }
+
+    public void SetWallpaper(Wallpaper wallpaper)
+    {
+        var cacheFolderPath = Path.Combine(CONFIG.Location.FolderPath, "Cache");
+        if (!Directory.Exists(cacheFolderPath)) Directory.CreateDirectory(cacheFolderPath);
+
+        if (wallpaper._bundleFile != null)
+        {
+            var filePath = Path.Combine(cacheFolderPath, Guid.NewGuid() + wallpaper.Path);
+            using ZipArchive zip = ZipFile.Open(wallpaper._bundleFile, ZipArchiveMode.Read);
+
+            var entry = zip.GetEntry(wallpaper.Path);
+            if (entry == null) throw new InvalidOperationException($"Entry with name {wallpaper.Path} does not exist inside bundle file");
+
+            entry.ExtractToFile(filePath);
+            platform.SetDesktop(filePath);
+            cleanCache(cacheFolderPath, filePath);
+        }
+        else
+        {
+            cleanCache(cacheFolderPath, null);
+            platform.SetDesktop(ResolveWallpaperPath(wallpaper.Path));
+        }
+
+    }
+
+    private void cleanCache(string folderPath, string? keep)
+    {
+        if(!Directory.Exists(folderPath)) return;
+
+        try
+        {
+            foreach (var file in Directory.EnumerateFiles(folderPath))
+            {
+                if(file == keep) continue;
+                File.Delete(file);
+            }
+        }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
     }
 
     public void Refresh(bool force = false)
@@ -165,7 +228,7 @@ public class Canopy(ICanopyPlatform platform)
 #if DEBUG
         Log.Verbose("Setting wallpaper via {type}", Platform.GetType().Name);
 #endif
-        Platform.SetDesktop(ResolveWallpaperPath(next.Path));
+        SetWallpaper(next);
 
         var message = new NewWallpaperMessage(DateTimeOffset.Now.ToUnixTimeMilliseconds(), next);
         WebsocketServer?.Send(message);
@@ -179,7 +242,7 @@ public class Canopy(ICanopyPlatform platform)
     {
         if (holiday != null)
         {
-            var holidayWallpapers = CurrentConfig.Wallpapers.Filter(w => !w.Holiday.IsMissing && w.Holiday.Value == holiday);
+            var holidayWallpapers = WALLPAPERS.Filter(w => !w.Holiday.IsMissing && w.Holiday.Value == holiday);
             Log.Warning(holidayWallpapers.ToListString());
             if (holidayWallpapers.IsNotEmpty())
             {
@@ -191,7 +254,7 @@ public class Canopy(ICanopyPlatform platform)
         var topMatches = new List<Wallpaper>();
         int topScore = -1;
 
-        foreach (var w in CurrentConfig.Wallpapers)
+        foreach (var w in WALLPAPERS)
         {
             if (!w.Holiday.IsMissing ||
                 !containsOrEmpty(w.Season, season) ||
@@ -238,9 +301,9 @@ public class Canopy(ICanopyPlatform platform)
     private void validateConfig()
     {
         string? error = null;
-        foreach (var wallpaper in CurrentConfig.Wallpapers)
+        foreach (var wallpaper in WALLPAPERS)
         {
-            if (!File.Exists(ResolveWallpaperPath(wallpaper.Path)))
+            if (wallpaper._bundleFile == null && !File.Exists(ResolveWallpaperPath(wallpaper.Path)))
             {
                 error = $"Wallpaper with path {ResolveWallpaperPath(wallpaper.Path)} doesn't exist";
             }
