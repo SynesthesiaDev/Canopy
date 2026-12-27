@@ -42,17 +42,17 @@ public class HolidayProvider : IProvider<Holiday?>
     {
         return holiday switch
         {
-            //All of December to 27th
+            //All of December to 26th
             Holiday.Christmas => (
                 new DateTime(year, 12, 1),
-                new DateTime(year, 12, 27, 23, 59, 59)
+                new DateTime(year, 12, 26, 23, 59, 59)
             ),
 
-            // New Year: Dec 28 to Jan 2
-            Holiday.NewYear => (new DateTime(year - 1, 12, 28), new DateTime(year, 1, 2, 23, 59, 59)),
+            // New Year: Dec 31 to Jan 2
+            Holiday.NewYear => (new DateTime(year - 1, 12, 31), new DateTime(year, 1, 2, 23, 59, 59)),
 
             // Halloween: Oct 15 to Nov 1
-            Holiday.Halloween => (new DateTime(year, 10, 15), new DateTime(year, 11, 1, 23, 59, 59)),
+            Holiday.Halloween => (new DateTime(year, 10, 16), new DateTime(year, 11, 1, 23, 59, 59)),
 
             Holiday.Easter => getEasterWindow(year, daysBefore: 7, daysAfter: 7),
 
